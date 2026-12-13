@@ -7,12 +7,21 @@ const PRESETS_KM = {
   marathon: 42.195,
   half: 21.0975,
   tenK: 10,
+  fiveK: 5,
 };
 
 const PRESETS_MILES = {
   marathon: 26.2188,
-  half: 13.1,
-  tenK: 6.2,
+  half: 13.1094,
+  tenK: 6.2137,
+  fiveK: 3.1069,
+};
+
+const PRESET_DEFAULT_TIMES = {
+  marathon: [4, 0, 0],
+  half: [1, 50, 0],
+  tenK: [0, 50, 0],
+  fiveK: [0, 25, 0],
 };
 
 // =========================
@@ -28,47 +37,11 @@ const elems = {};
 
 document.addEventListener("DOMContentLoaded", () => {
   collectDOMElements();
-
-  const toggleModeLink = document.getElementById("toggleMode");
-  const paceGroup = document.getElementById("paceGroup");
-  const timeGroup = elems.hours.closest(".form-group");
-  const paceInput = document.getElementById("paceInput");
-
   attachEventListeners();
 
-  toggleModeLink.addEventListener("click", (e) => {
-    e.preventDefault();
-    isPaceMode = !isPaceMode;
-
-    paceGroup.style.display = isPaceMode ? "block" : "none";
-    timeGroup.style.display = isPaceMode ? "none" : "block";
-
-    toggleModeLink.textContent = isPaceMode
-      ? "🔁 Switch to Time Input"
-      : "🔁 Switch to Pace Input";
-
-    document.getElementById("resultType").textContent = isPaceMode
-      ? "Finish Time"
-      : "Pace";
-
-    document.querySelectorAll(".paceUnits").forEach((el) => {
-      el.style.display = isPaceMode ? "none" : "inline";
-    });
-
-    if (isPaceMode) {
-      paceInput.value = "5:00"; // Default pace when entering pace mode
-    }
-
-    calculatePaceOrTime();
-  });
-
-  paceInput.addEventListener("input", calculatePaceOrTime);
-
-  // Set initial default values
+  // Set initial default values (5k in 25:00)
   elems.units.value = "km";
-  elems.distance.value = 5;
-  setTimeInputs(0, 25, 0);
-  calculatePaceOrTime();
+  setPreset("fiveK");
 
   elems.distance.focus();
 });
@@ -77,19 +50,38 @@ document.addEventListener("DOMContentLoaded", () => {
 // DOM Access & Events
 // =========================
 function collectDOMElements() {
+  elems.form = document.getElementById("paceForm");
   elems.distance = document.getElementById("distanceInput");
   elems.hours = document.getElementById("hoursInput");
   elems.minutes = document.getElementById("minutesInput");
   elems.seconds = document.getElementById("secondsInput");
   elems.pace = document.getElementById("paceLabel");
+  elems.paceInput = document.getElementById("paceInput");
+  elems.paceGroup = document.getElementById("paceGroup");
+  elems.timeGroup = document.getElementById("timeGroup");
+  elems.modeTimeBtn = document.getElementById("modeTimeBtn");
+  elems.modePaceBtn = document.getElementById("modePaceBtn");
+  elems.resultType = document.getElementById("resultType");
+  elems.resultPaceUnits = document.getElementById("resultPaceUnits");
   elems.units = document.getElementById("unitsSelect");
 
-  elems.presetMarathon = document.getElementById("distanceMarathon");
-  elems.presetHalf = document.getElementById("distanceHalfMarathon");
-  elems.preset10k = document.getElementById("distance10k");
+  elems.presetButtons = {
+    marathon: document.getElementById("distanceMarathon"),
+    half: document.getElementById("distanceHalfMarathon"),
+    tenK: document.getElementById("distance10k"),
+    fiveK: document.getElementById("distance5k"),
+  };
 }
 
 function attachEventListeners() {
+  elems.form.addEventListener("submit", (e) => {
+    e.preventDefault();
+  });
+
+  elems.modeTimeBtn.addEventListener("click", () => setMode(false));
+  elems.modePaceBtn.addEventListener("click", () => setMode(true));
+  elems.paceInput.addEventListener("input", calculatePaceOrTime);
+
   elems.distance.addEventListener("input", () => {
     selectedPreset = null;
     updatePresetHighlight();
@@ -100,30 +92,62 @@ function attachEventListeners() {
     elems[key].addEventListener("input", calculatePaceOrTime);
   });
 
-  document
-    .getElementById("unitsSelect")
-    .addEventListener("change", handleUnitChange);
+  elems.units.addEventListener("change", handleUnitChange);
 
-  elems.presetMarathon.addEventListener("click", (e) => {
-    e.preventDefault();
-    setPreset("marathon");
-  });
-  elems.presetHalf.addEventListener("click", (e) => {
-    e.preventDefault();
-    setPreset("half");
-  });
-  elems.preset10k.addEventListener("click", (e) => {
-    e.preventDefault();
-    setPreset("tenK");
+  Object.entries(elems.presetButtons).forEach(([key, btn]) => {
+    btn.addEventListener("click", () => setPreset(key));
   });
 }
 
 // =========================
 // Core Logic
 // =========================
+function setInvalidState(el, isInvalid) {
+  el.classList.toggle("is-invalid", isInvalid);
+  if (isInvalid) {
+    el.setAttribute("aria-invalid", "true");
+  } else {
+    el.removeAttribute("aria-invalid");
+  }
+}
+
+function parsePaceSeconds(paceStr) {
+  const trimmed = String(paceStr).trim();
+  if (/^\d+$/.test(trimmed)) {
+    const mins = parseInt(trimmed, 10);
+    return mins > 0 ? mins * 60 : null;
+  }
+
+  const match = trimmed.match(/^(\d+):([0-5]\d)$/);
+  if (!match) return null;
+
+  const mins = parseInt(match[1], 10);
+  const secs = parseInt(match[2], 10);
+  const total = mins * 60 + secs;
+  return total > 0 ? total : null;
+}
+
+function formatPace(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${pad(mins)}:${pad(secs)}`;
+}
+
+function parseTimeField(raw) {
+  const trimmed = String(raw).trim();
+  if (trimmed === "") return 0;
+  if (!/^\d+$/.test(trimmed)) return null;
+  return parseInt(trimmed, 10);
+}
+
 function calculatePaceOrTime() {
-  const distance = parseFloat(elems.distance.value);
-  if (!distance || distance <= 0) {
+  const rawDistance = String(elems.distance.value).trim();
+  const distance = parseFloat(rawDistance);
+  const distanceInvalid =
+    rawDistance !== "" && (!Number.isFinite(distance) || distance <= 0);
+  setInvalidState(elems.distance, distanceInvalid);
+
+  if (!Number.isFinite(distance) || distance <= 0) {
     elems.pace.textContent = "–";
     return;
   }
@@ -131,9 +155,21 @@ function calculatePaceOrTime() {
   let resultStr = "–";
 
   if (!isPaceMode) {
-    const hours = parseInt(elems.hours.value) || 0;
-    const minutes = parseInt(elems.minutes.value) || 0;
-    const seconds = parseInt(elems.seconds.value) || 0;
+    setInvalidState(elems.paceInput, false);
+
+    const hours = parseTimeField(elems.hours.value);
+    const minutes = parseTimeField(elems.minutes.value);
+    const seconds = parseTimeField(elems.seconds.value);
+
+    setInvalidState(elems.hours, hours === null);
+    setInvalidState(elems.minutes, minutes === null);
+    setInvalidState(elems.seconds, seconds === null);
+
+    if (hours === null || minutes === null || seconds === null) {
+      elems.pace.textContent = "–";
+      return;
+    }
+
     const totalSeconds = hours * 3600 + minutes * 60 + seconds;
     if (totalSeconds <= 0) {
       elems.pace.textContent = "–";
@@ -141,15 +177,17 @@ function calculatePaceOrTime() {
     }
 
     const paceSeconds = Math.round(totalSeconds / distance);
-    const paceMinutes = Math.floor(paceSeconds / 60);
-    const paceRemainder = paceSeconds % 60;
-
-    resultStr = `${pad(paceMinutes)}:${pad(paceRemainder)}`;
+    resultStr = formatPace(paceSeconds);
   } else {
-    const paceStr = document.getElementById("paceInput").value.trim();
-    const [minStr, secStr = "0"] = paceStr.split(":");
-    const paceSeconds = parseInt(minStr) * 60 + parseInt(secStr);
-    if (isNaN(paceSeconds) || paceSeconds <= 0) {
+    setInvalidState(elems.hours, false);
+    setInvalidState(elems.minutes, false);
+    setInvalidState(elems.seconds, false);
+
+    const rawPace = String(elems.paceInput.value).trim();
+    const paceSeconds = parsePaceSeconds(rawPace);
+    setInvalidState(elems.paceInput, rawPace !== "" && paceSeconds === null);
+
+    if (paceSeconds === null) {
       elems.pace.textContent = "–";
       return;
     }
@@ -162,27 +200,51 @@ function calculatePaceOrTime() {
     resultStr = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   }
 
-  // 🔁 Apply the result and animate
+  // Apply the result and animate
   elems.pace.textContent = resultStr;
   elems.pace.classList.remove("animate");
   void elems.pace.offsetWidth; // force reflow
   elems.pace.classList.add("animate");
 }
 
+function setMode(paceMode) {
+  if (isPaceMode === paceMode) return;
+
+  const previousResult = elems.pace.textContent;
+  isPaceMode = paceMode;
+
+  elems.paceGroup.hidden = !isPaceMode;
+  elems.timeGroup.hidden = isPaceMode;
+
+  elems.modeTimeBtn.classList.toggle("active", !isPaceMode);
+  elems.modeTimeBtn.setAttribute("aria-pressed", String(!isPaceMode));
+  elems.modePaceBtn.classList.toggle("active", isPaceMode);
+  elems.modePaceBtn.setAttribute("aria-pressed", String(isPaceMode));
+
+  elems.resultType.textContent = isPaceMode ? "Finish Time" : "Pace";
+  elems.resultPaceUnits.hidden = isPaceMode;
+
+  if (isPaceMode) {
+    const carriedPace = parsePaceSeconds(previousResult);
+    if (carriedPace !== null) {
+      const mins = Math.floor(carriedPace / 60);
+      const secs = carriedPace % 60;
+      elems.paceInput.value = `${mins}:${pad(secs)}`;
+    } else if (!String(elems.paceInput.value).trim()) {
+      elems.paceInput.value = "5:00";
+    }
+  }
+
+  calculatePaceOrTime();
+}
+
 function setPreset(name) {
   selectedPreset = name;
   const toKm = elems.units.value === "km";
-  const value = toKm ? PRESETS_KM[name] : PRESETS_MILES[name];
-  elems.distance.value = value;
+  elems.distance.value = toKm ? PRESETS_KM[name] : PRESETS_MILES[name];
 
-  if (!isPaceMode) {
-    if (name === "marathon") {
-      setTimeInputs(4, 0, 0);
-    } else if (name === "half") {
-      setTimeInputs(1, 50, 0);
-    } else if (name === "tenK") {
-      setTimeInputs(0, 50, 0);
-    }
+  if (!isPaceMode && PRESET_DEFAULT_TIMES[name]) {
+    setTimeInputs(...PRESET_DEFAULT_TIMES[name]);
   }
 
   updatePresetHighlight();
@@ -203,17 +265,11 @@ function pad(num) {
 }
 
 function updatePresetHighlight() {
-  [elems.presetMarathon, elems.presetHalf, elems.preset10k].forEach((link) =>
-    link.classList.remove("active")
-  );
-
-  if (selectedPreset === "marathon") {
-    elems.presetMarathon.classList.add("active");
-  } else if (selectedPreset === "half") {
-    elems.presetHalf.classList.add("active");
-  } else if (selectedPreset === "tenK") {
-    elems.preset10k.classList.add("active");
-  }
+  Object.entries(elems.presetButtons).forEach(([key, btn]) => {
+    const isActive = key === selectedPreset;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
 }
 
 function handleUnitChange() {
@@ -222,15 +278,32 @@ function handleUnitChange() {
     el.textContent = toKm ? "min/km" : "min/mile";
   });
 
-  let val = parseFloat(elems.distance.value);
-  if (isNaN(val)) return;
-
   if (selectedPreset) {
-    setPreset(selectedPreset);
-  } else {
     elems.distance.value = toKm
-      ? (val * KM_PER_MILE).toFixed(3)
-      : (val / KM_PER_MILE).toFixed(3);
-    calculatePaceOrTime();
+      ? PRESETS_KM[selectedPreset]
+      : PRESETS_MILES[selectedPreset];
+  } else {
+    const val = parseFloat(elems.distance.value);
+    if (Number.isFinite(val) && val > 0) {
+      elems.distance.value = toKm
+        ? (val * KM_PER_MILE).toFixed(3)
+        : (val / KM_PER_MILE).toFixed(3);
+    }
   }
+
+  if (isPaceMode) {
+    const currentPace = parsePaceSeconds(elems.paceInput.value);
+    if (currentPace !== null) {
+      const convertedPace = Math.round(
+        toKm ? currentPace / KM_PER_MILE : currentPace * KM_PER_MILE
+      );
+      if (convertedPace > 0) {
+        const mins = Math.floor(convertedPace / 60);
+        const secs = convertedPace % 60;
+        elems.paceInput.value = `${mins}:${pad(secs)}`;
+      }
+    }
+  }
+
+  calculatePaceOrTime();
 }

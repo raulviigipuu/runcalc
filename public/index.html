@@ -5,28 +5,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description"
-    content="Calculate your running pace or finish time. Supports km and miles, with quick presets for Marathon, Half Marathon, and 10k.">
-
+    content="Calculate your running pace or finish time. Supports km and miles, with quick presets for Marathon, Half Marathon, 10k, and 5k.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
 
   <!-- OpenGraph tags -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Running Pace Calculator">
   <meta property="og:description"
-    content="Calculate your running pace or finish time. Choose km or miles, with quick presets for Marathon, Half Marathon, and 10k.">
+    content="Calculate your running pace or finish time. Choose km or miles, with quick presets for Marathon, Half Marathon, 10k, and 5k.">
   <meta property="og:url" content="https://raul.viigipuu.ee/apps/runcalc/">
-  <meta property="og:image" content="https://raul.viigipuu.ee/apps/pace/images/image.jpg">
+  <meta property="og:image" content="https://raul.viigipuu.ee/apps/runcalc/images/image.jpg">
+  <meta property="og:image:alt" content="Running Pace Calculator preview">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="1024">
   <meta property="og:locale" content="en_US">
 
   <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Running Pace Calculator">
   <meta name="twitter:description"
-    content="Calculate your running pace or finish time. Choose km or miles, with quick presets for Marathon, Half Marathon, and 10k.">
+    content="Calculate your running pace or finish time. Choose km or miles, with quick presets for Marathon, Half Marathon, 10k, and 5k.">
   <meta name="twitter:image" content="https://raul.viigipuu.ee/apps/runcalc/images/image.jpg">
+  <meta name="twitter:image:alt" content="Running Pace Calculator preview">
   <meta name="twitter:url" content="https://raul.viigipuu.ee/apps/runcalc/">
 
-
-  <link rel="canonical" href="https://raul.viigipuu.ee/apps/runcalc">
+  <link rel="canonical" href="https://raul.viigipuu.ee/apps/runcalc/">
+  <link rel="icon" href="favicon.ico?v=20261214" sizes="any">
 
   <script type="application/ld+json">
   {
@@ -36,8 +42,13 @@
     "url": "https://raul.viigipuu.ee/apps/runcalc/",
     "applicationCategory": "SportsApplication",
     "operatingSystem": "All",
-    "description": "Calculate your running pace or finish time. Choose km or miles, with quick presets for Marathon, Half Marathon, and 10k.",
+    "description": "Calculate your running pace or finish time. Choose km or miles, with quick presets for Marathon, Half Marathon, 10k, and 5k.",
     "image": "https://raul.viigipuu.ee/apps/runcalc/images/image.jpg",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "EUR"
+    },
     "author": {
       "@type": "Person",
       "name": "Raul Viigipuu",
@@ -48,76 +59,90 @@
   }
   </script>
 
-  <title>Running Pace Calculator</title>
-  <link rel="stylesheet" href="css/styles.css">
-  <script src="js/script.js" defer></script>
+  <title>Running Pace Calculator — Pace &amp; Finish Time (km &amp; miles)</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261214">
+  <script src="js/script.js?v=20261214" defer></script>
 </head>
 
 <body>
-  <main class="container">
-    <h1>🏃 Running Pace Calculator</h1>
+  <div class="page-wrap">
+    <main class="container">
+      <h1><span aria-hidden="true">🏃</span> Running Pace Calculator</h1>
+      <p class="subtitle">Calculate your running pace or finish time in km or miles.</p>
 
-    <div class="presets">
-      <a href="#" id="distanceMarathon">Marathon</a> ·
-      <a href="#" id="distanceHalfMarathon">Half</a> ·
-      <a href="#" id="distance10k">10k</a>
-    </div>
+      <noscript>
+        <p class="noscript-note">JavaScript is required to calculate pace and finish times.</p>
+      </noscript>
 
-    <p class="mode-toggle">
-      <a href="#" id="toggleMode">🔁 Switch to Pace Input</a>
-    </p>
-
-    <form id="paceForm" autocomplete="off">
-      <div class="form-group">
-        <label for="distanceInput">Distance</label>
-        <div class="distance-row">
-          <input type="number" step="any" id="distanceInput" placeholder="e.g. 5">
-          <label for="unitsSelect" class="visually-hidden">Units</label>
-          <select id="unitsSelect">
-            <option value="km">km</option>
-            <option value="miles">miles</option>
-          </select>
-        </div>
+      <div class="presets" role="group" aria-label="Distance presets">
+        <button type="button" id="distanceMarathon" aria-pressed="false">Marathon</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="distanceHalfMarathon" aria-pressed="false">Half</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="distance10k" aria-pressed="false">10k</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="distance5k" aria-pressed="false">5k</button>
       </div>
 
-      <div class="form-group">
-        <label for="hoursInput">Time</label>
-        <div class="time-inputs">
-          <div class="time-field">
-            <input type="number" min="0" id="hoursInput" placeholder="0">
-            <span>hh</span>
-          </div>
-          <div class="time-field">
-            <input type="number" min="0" id="minutesInput" placeholder="0">
-            <span>mm</span>
-          </div>
-          <div class="time-field">
-            <input type="number" min="0" id="secondsInput" placeholder="0">
-            <span>ss</span>
+      <div class="mode-toggle" role="group" aria-label="Calculation mode">
+        <button type="button" id="modeTimeBtn" class="active" aria-pressed="true">Find Pace</button>
+        <button type="button" id="modePaceBtn" aria-pressed="false">Find Finish Time</button>
+      </div>
+
+      <form id="paceForm" autocomplete="off">
+        <div class="form-group">
+          <label for="distanceInput">Distance</label>
+          <div class="distance-row">
+            <input type="number" step="any" min="0" inputmode="decimal" id="distanceInput" placeholder="e.g. 5">
+            <label for="unitsSelect" class="visually-hidden">Units</label>
+            <select id="unitsSelect">
+              <option value="km">km</option>
+              <option value="miles">miles</option>
+            </select>
           </div>
         </div>
-      </div>
 
-      <div class="form-group" id="paceGroup" style="display: none">
-        <label for="paceInput">Pace</label>
-        <div class="pace-input-row">
-          <input type="text" id="paceInput" placeholder="e.g. 5:00">
-          <span class="paceUnits">min/km</span>
+        <fieldset class="form-group time-group" id="timeGroup">
+          <legend>Time</legend>
+          <div class="time-inputs">
+            <div class="time-field">
+              <input type="number" min="0" inputmode="numeric" id="hoursInput" placeholder="0">
+              <label for="hoursInput">hh</label>
+            </div>
+            <div class="time-field">
+              <input type="number" min="0" inputmode="numeric" id="minutesInput" placeholder="0">
+              <label for="minutesInput">mm</label>
+            </div>
+            <div class="time-field">
+              <input type="number" min="0" inputmode="numeric" id="secondsInput" placeholder="0">
+              <label for="secondsInput">ss</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form-group" id="paceGroup" hidden>
+          <label for="paceInput">Pace</label>
+          <div class="pace-input-row">
+            <input type="text" id="paceInput" placeholder="e.g. 5:00" aria-describedby="paceHint">
+            <span class="paceUnits">min/km</span>
+          </div>
+          <p class="field-hint" id="paceHint">Format: m:ss (e.g. 5:00)</p>
         </div>
-      </div>
 
-      <div class="result">
-        <p id="resultLabel">
-          ⏱️ <span id="resultType">Pace</span>:
-          <strong id="paceLabel">–</strong>
-          <span class="paceUnits">min/km</span>
-        </p>
-      </div>
-    </form>
-  </main>
+        <div class="result" aria-live="polite" aria-atomic="true">
+          <p id="resultLabel">
+            <span aria-hidden="true">⏱️</span>
+            <span id="resultType">Pace</span>:
+            <output id="paceLabel" for="distanceInput hoursInput minutesInput secondsInput paceInput unitsSelect">–</output>
+            <span id="resultPaceUnits" class="paceUnits">min/km</span>
+          </p>
+        </div>
+      </form>
+    </main>
+  </div>
 
   <footer>
-    <p>🍪 This site does not use cookies.</p>
+    <p><span aria-hidden="true">🍪</span> This site does not use cookies.</p>
   </footer>
   <script>
     // Put domain into the recorded path so each site stays separable
