@@ -42,8 +42,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // Set initial default values (5k in 25:00)
   elems.units.value = "km";
   setPreset("fiveK");
-
-  elems.distance.focus();
 });
 
 // =========================
@@ -90,6 +88,12 @@ function attachEventListeners() {
 
   ["hours", "minutes", "seconds"].forEach((key) => {
     elems[key].addEventListener("input", calculatePaceOrTime);
+  });
+
+  ["distance", "hours", "minutes", "seconds", "paceInput"].forEach((key) => {
+    elems[key].addEventListener("focus", () => {
+      requestAnimationFrame(() => elems[key].select());
+    });
   });
 
   elems.units.addEventListener("change", handleUnitChange);
@@ -232,6 +236,15 @@ function setMode(paceMode) {
       elems.paceInput.value = `${mins}:${pad(secs)}`;
     } else if (!String(elems.paceInput.value).trim()) {
       elems.paceInput.value = "5:00";
+    }
+  } else {
+    const finishMatch = String(previousResult).trim().match(/^(\d+):([0-5]\d):([0-5]\d)$/);
+    if (finishMatch) {
+      setTimeInputs(
+        parseInt(finishMatch[1], 10),
+        parseInt(finishMatch[2], 10),
+        parseInt(finishMatch[3], 10)
+      );
     }
   }
 

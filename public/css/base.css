@@ -1,0 +1,66 @@
+:root {
+    --font-body: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --text: #10262b;
+    --muted: #4b6870;
+    --surface: #f4fffb;
+    --surface-strong: #ffffff;
+    --ink-on-bright: #0a1b1f;
+    --emerald: #00b894;
+    --teal: #00a8cc;
+    --blue: #2575fc;
+    --orange: #ff6b35;
+    --lime: #b8f26b;
+    --danger: #d9385a;
+    --danger-bg: #fff1f4;
+    --border: rgba(16, 38, 43, 0.12);
+    --shadow: 0 24px 70px rgba(12, 52, 62, 0.2);
+}
+
+html {
+    min-height: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100svh;
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    background:
+        radial-gradient(circle at 16% 18%, rgba(216, 255, 191, 0.95) 0 14rem, transparent 14.1rem),
+        radial-gradient(circle at 86% 14%, rgba(255, 107, 53, 0.28) 0 12rem, transparent 12.1rem),
+        linear-gradient(145deg, #d8ffbf 0%, #7ee8c8 45%, #78c6ff 100%);
+}
+
+button {
+    cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 4px solid rgba(37, 117, 252, 0.6);
+    outline-offset: 3px;
+}
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    border: 0;
+    padding: 0;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    clip: rect(0 0 0 0);
+    overflow: hidden;
+}
+
+.noscript {
+    margin: 1rem;
+    padding: 1rem;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text);
+}

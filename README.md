@@ -1,20 +1,28 @@
-# 🏃 Running Pace Calculator
+# RunCalc — Running Pace Calculator
 
-A simple, responsive web tool to calculate your running pace or finish time. Supports kilometers and miles, with quick presets for Marathon, Half Marathon, 10k, and 5k distances.
+A simple, mobile-friendly web tool to calculate your running pace or finish time. Supports kilometers and miles, with quick presets for Marathon, Half Marathon, 10k, and 5k distances.
 
-## 🚀 Features
+## Features
 
-- Toggle between **time input** and **pace input** modes
+- Toggle between **Find Pace** and **Find Finish Time** modes (with two-way value carryover)
 - Choose distance in **km** or **miles**
-- Quick distance presets: **Marathon**, **Half Marathon**, **10k**, **5k**
-- Animated result updates
-- Fully responsive and mobile-friendly
-- Zero dependencies — just HTML, CSS, and JavaScript
+- Quick distance presets: **Marathon**, **Half**, **10k**, **5k**
+- Zero dependencies — plain HTML, CSS, and JavaScript
 
-## 🖼 Social Sharing
+## Usage
 
-Includes Open Graph and Twitter Card metadata for link previews.
+Open `public/index.html` in a browser.
 
-## 📄 License
+## Deployment
+
+Before uploading a release, update local CSS, JavaScript, and favicon URLs with a
+new cache-busting version and regenerate `upload_map.json`:
+
+```sh
+jbang update.java
+deploy_ftp
+```
+
+## License
 
 MIT License — see [LICENSE](LICENSE) for details.
